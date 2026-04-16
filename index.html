@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои Корни | Семейное Древо</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --accent: #8b5cf6;
+            --accent-hover: #7c3aed;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border-right: 1px solid var(--glass-border);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            box-shadow: 10px 0 30px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        .main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+            position: relative;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 600;
+            background: -webkit-linear-gradient(#c4b5fd, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+
+        input, select {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 0.8rem;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent);
+        }
+
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        .relatives-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .relative-card {
+            background: rgba(255,255,255,0.03);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .relative-info {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .role-badge {
+            font-size: 0.75rem;
+            background: rgba(139, 92, 246, 0.2);
+            color: #c4b5fd;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            width: fit-content;
+            margin-top: 4px;
+        }
+
+        .canvas-area {
+            flex-grow: 1;
+            background: rgba(0,0,0,0.1);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: auto;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        /* Mermaid Graph Styling */
+        .mermaid {
+            background: transparent;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h1>Мои Корни 🌳</h1>
+        <p style="font-size: 0.9rem; color: #94a3b8; margin-top: -15px;">Добавляйте родственников, и древо построится автоматически.</p>
+
+        <form id="addForm" class="input-group" onsubmit="addRelative(event)">
+            <div class="input-group">
+                <label>Имя родственника</label>
+                <input type="text" id="r_name" required placeholder="Например: Мария">
+            </div>
+            
+            <div class="input-group">
+                <label>Кем приходится</label>
+                <select id="r_role">
+                    <option value="Я">Это Я (Корень)</option>
+                    <option value="мать">Мать</option>
+                    <option value="отец">Отец</option>
+                    <option value="брат">Брат</option>
+                    <option value="сестра">Сестра</option>
+                    <option value="сын">Сын</option>
+                    <option value="дочь">Дочь</option>
+                    <option value="жена">Жена</option>
+                    <option value="муж">Муж</option>
+                </select>
+            </div>
+
+            <div class="input-group" id="relatedToGroup" style="display: none;">
+                <label>Кому приходится?</label>
+                <select id="r_related_to">
+                    <!-- Заполняется динамически -->
+                </select>
+            </div>
+
+            <button type="submit">Добавить в древо ✦</button>
+        </form>
+
+        <h3 style="font-size: 1rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 5px;">Список семьи</h3>
+        <div class="relatives-list" id="relativesList"></div>
+    </div>
+
+    <div class="main">
+        <div class="canvas-area">
+            <div class="mermaid" id="mermaidGraph">
+                graph TD
+                Start["Древо пока пустое"]
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+
+        let relatives = [];
+
+        // Обновляем список "Кому приходится"
+        function updateSelect() {
+            const select = document.getElementById('r_related_to');
+            select.innerHTML = '';
+            relatives.forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r.name;
+                opt.innerText = r.name;
+                select.appendChild(opt);
+            });
+            
+            // Если роль "Я", то скрываем поле "Кому приходится"
+            const roleEl = document.getElementById('r_role');
+            const relatedGroup = document.getElementById('relatedToGroup');
+            
+            if(roleEl.value === 'Я' || relatives.length === 0) {
+                relatedGroup.style.display = 'none';
+            } else {
+                relatedGroup.style.display = 'flex';
+            }
+        }
+
+        document.getElementById('r_role').addEventListener('change', updateSelect);
+
+        async function addRelative(e) {
+            e.preventDefault();
+            const name = document.getElementById('r_name').value;
+            const role = document.getElementById('r_role').value;
+            let related_to = document.getElementById('r_related_to').value;
+
+            if (role === 'Я' || relatives.length === 0) {
+                related_to = null;
+            }
+
+            // Добавляем в локальный массив
+            relatives.push({ name, role, related_to });
+            
+            document.getElementById('r_name').value = '';
+            
+            renderList();
+            updateSelect();
+            await fetchAndDrawTree();
+        }
+
+        function renderList() {
+            const listObj = document.getElementById('relativesList');
+            listObj.innerHTML = '';
+            relatives.forEach(r => {
+                const relHtml = `
+                    <div class="relative-card">
+                        <div class="relative-info">
+                            <strong>${r.name}</strong>
+                            <span class="role-badge">${r.role} ${r.related_to ? 'для ' + r.related_to : ''}</span>
+                        </div>
+                    </div>`;
+                listObj.innerHTML += relHtml;
+            });
+        }
+
+        async function fetchAndDrawTree() {
+            // Отправляем JSON на ваш бэкенд FastAPI
+            try {
+                const res = await fetch('http://127.0.0.1:8000/generate-tree', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(relatives)
+                });
+                const data = await res.json();
+                
+                if(data.mermaid_code) {
+                    const graphDiv = document.getElementById('mermaidGraph');
+                    graphDiv.removeAttribute('data-processed');
+                    graphDiv.innerHTML = data.mermaid_code;
+                    mermaid.init(undefined, graphDiv);
+                }
+            } catch (err) {
+                console.error("Ошибка при получении графа от сервера:", err);
+            }
+        }
+    </script>
+</body>
+</html>
